@@ -1,2 +1,28 @@
-# gta6-mission-tracker
-Private GTA 6 story mission tracker (SQLite-backed, auto-completes earlier missions)
+# GTA 6 Story Mission Tracker
+
+A private web tracker for the GTA 6 story missions (109 missions across Prologue and Chapters 1 to 5).
+Mission data was extracted from https://www.gtabase.com/gta-6/missions/ (ads, navigation, and comments removed).
+
+## Features
+- Checkbox per story mission, grouped by chapter, progress bar.
+- Completion is stored in SQLite (data/tracker.db, created automatically).
+- Rule: marking a mission as completed also marks all earlier missions (lower number) as completed.
+- Unchecking a mission only unchecks that mission.
+- Reset button clears all progress.
+
+## Run locally
+Requires Node.js 22.5 or newer (uses the built-in node:sqlite module; no npm install needed).
+
+    npm start
+
+Then open http://localhost:3000. Set PORT or DB_PATH environment variables to override defaults.
+
+## API
+- GET /api/missions returns all missions with completion state.
+- PUT /api/missions/:num with body {"completed": true|false} updates one mission.
+- POST /api/reset clears all progress.
+
+## Files
+- server.js: HTTP server and SQLite logic.
+- public/index.html: single-page UI.
+- data/missions.json: extracted mission list (num, chapter, name, description).

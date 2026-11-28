@@ -1,0 +1,13 @@
+{
+  "name": "gta6-mission-tracker",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Private GTA 6 story mission tracker backed by SQLite",
+  "main": "server.js",
+  "scripts": {
+    "start": "node server.js"
+  },
+  "engines": {
+    "node": ">=22.5.0"
+  }
+}

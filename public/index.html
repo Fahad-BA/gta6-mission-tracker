@@ -1,0 +1,103 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>GTA 6 Story Mission Tracker</title>
+<style>
+  body { font-family: system-ui, sans-serif; background: #111; color: #eee; margin: 0; padding: 20px; }
+  h1 { margin: 0 0 4px; font-size: 1.6rem; }
+  .sub { color: #999; margin-bottom: 16px; font-size: 0.9rem; }
+  .bar { background: #333; border-radius: 6px; height: 14px; overflow: hidden; margin-bottom: 8px; }
+  .fill { background: #3fbf6a; height: 100%; width: 0; transition: width .2s; }
+  .stats { margin-bottom: 16px; font-size: 0.95rem; }
+  button.reset { background: #5a2a2a; color: #fff; border: 0; padding: 6px 12px; border-radius: 4px; cursor: pointer; margin-left: 8px; }
+  h2 { font-size: 1.1rem; margin: 24px 0 8px; color: #f0c040; border-bottom: 1px solid #333; padding-bottom: 4px; }
+  ul { list-style: none; padding: 0; margin: 0; }
+  li { display: flex; gap: 10px; align-items: flex-start; padding: 8px 6px; border-bottom: 1px solid #222; }
+  li.done .name { text-decoration: line-through; color: #7a7a7a; }
+  input[type=checkbox] { margin-top: 4px; width: 18px; height: 18px; cursor: pointer; }
+  .num { color: #888; min-width: 34px; font-variant-numeric: tabular-nums; }
+  .name { font-weight: 600; }
+  .desc { color: #aaa; font-size: 0.88rem; margin-top: 2px; }
+  .err { color: #ff7070; margin-top: 10px; }
+</style>
+</head>
+<body>
+<h1>GTA 6 Story Mission Tracker</h1>
+<div class="sub">Ticking a mission also ticks every earlier mission in story order.</div>
+<div class="stats"><span id="count">Loading...</span><button class="reset" id="reset">Reset all</button></div>
+<div class="bar"><div class="fill" id="fill"></div></div>
+<div id="err" class="err"></div>
+<div id="list"></div>
+<script>
+const list = document.getElementById("list");
+const count = document.getElementById("count");
+const fill = document.getElementById("fill");
+const errBox = document.getElementById("err");
+let missions = [];
+
+function render(data) {
+  missions = data.missions;
+  count.textContent = `${data.completed} / ${data.total} missions completed`;
+  fill.style.width = data.total ? (data.completed / data.total * 100) + "%" : "0%";
+  list.innerHTML = "";
+  let chapter = null;
+  let ul = null;
+  for (const m of missions) {
+    if (m.chapter !== chapter) {
+      chapter = m.chapter;
+      const h = document.createElement("h2");
+      h.textContent = chapter;
+      list.appendChild(h);
+      ul = document.createElement("ul");
+      list.appendChild(ul);
+    }
+    const li = document.createElement("li");
+    li.className = m.completed ? "done" : "";
+    const cb = document.createElement("input");
+    cb.type = "checkbox";
+    cb.checked = m.completed;
+    cb.addEventListener("change", () => setMission(m.num, cb.checked));
+    const num = document.createElement("span");
+    num.className = "num";
+    num.textContent = "#" + m.num;
+    const body = document.createElement("div");
+    const name = document.createElement("div");
+    name.className = "name";
+    name.textContent = m.name;
+    const desc = document.createElement("div");
+    desc.className = "desc";
+    desc.textContent = m.description;
+    body.append(name, desc);
+    li.append(cb, num, body);
+    ul.appendChild(li);
+  }
+}
+
+async function load() {
+  const res = await fetch("/api/missions");
+  render(await res.json());
+}
+
+async function setMission(num, completed) {
+  errBox.textContent = "";
+  const res = await fetch("/api/missions/" + num, {
+    method: "PUT",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ completed }),
+  });
+  if (!res.ok) { errBox.textContent = "Save failed. Reloading."; return load(); }
+  render(await res.json());
+}
+
+document.getElementById("reset").addEventListener("click", async () => {
+  if (!confirm("Clear all mission progress?")) return;
+  const res = await fetch("/api/reset", { method: "POST" });
+  render(await res.json());
+});
+
+load().catch(() => { errBox.textContent = "Could not load missions."; });
+</script>
+</body>
+</html>
