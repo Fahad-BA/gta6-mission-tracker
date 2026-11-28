@@ -37,6 +37,7 @@ function allMissions() {
     chapter: r.chapter,
     name: r.name,
     description: r.description,
+    kind: "Mandatory",
     completed: r.completed === 1,
     completedAt: r.completed_at,
   }));

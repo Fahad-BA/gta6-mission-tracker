@@ -3,65 +3,255 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>GTA 6 Story Mission Tracker</title>
+<title>GTA VI Story Mission Tracker</title>
 <style>
-  body { font-family: system-ui, sans-serif; background: #111; color: #eee; margin: 0; padding: 20px; }
-  h1 { margin: 0 0 4px; font-size: 1.6rem; }
-  .sub { color: #999; margin-bottom: 16px; font-size: 0.9rem; }
-  .bar { background: #333; border-radius: 6px; height: 14px; overflow: hidden; margin-bottom: 8px; }
-  .fill { background: #3fbf6a; height: 100%; width: 0; transition: width .2s; }
-  .stats { margin-bottom: 16px; font-size: 0.95rem; }
-  button.reset { background: #5a2a2a; color: #fff; border: 0; padding: 6px 12px; border-radius: 4px; cursor: pointer; margin-left: 8px; }
-  h2 { font-size: 1.1rem; margin: 24px 0 8px; color: #f0c040; border-bottom: 1px solid #333; padding-bottom: 4px; }
-  ul { list-style: none; padding: 0; margin: 0; }
-  li { display: flex; gap: 10px; align-items: flex-start; padding: 8px 6px; border-bottom: 1px solid #222; }
-  li.done .name { text-decoration: line-through; color: #7a7a7a; }
-  input[type=checkbox] { margin-top: 4px; width: 18px; height: 18px; cursor: pointer; }
-  .num { color: #888; min-width: 34px; font-variant-numeric: tabular-nums; }
-  .name { font-weight: 600; }
-  .desc { color: #aaa; font-size: 0.88rem; margin-top: 2px; }
-  .err { color: #ff7070; margin-top: 10px; }
+  :root {
+    --bg: #0b0c10;
+    --panel: #14161d;
+    --panel-2: #1b1e27;
+    --line: #242833;
+    --text: #e8eaf0;
+    --muted: #8b90a0;
+    --accent: #ff6b35;
+    --accent-2: #ffb347;
+    --done: #3ddc97;
+    --mand-bg: rgba(255, 107, 53, 0.12);
+    --mand-fg: #ff9a6e;
+    --opt-bg: rgba(139, 144, 160, 0.14);
+    --opt-fg: #b4b9c6;
+  }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0;
+    background: radial-gradient(1200px 500px at 80% -10%, #1d1420 0%, var(--bg) 60%);
+    color: var(--text);
+    font-family: "Inter", system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+    font-size: 15px;
+    line-height: 1.5;
+    -webkit-font-smoothing: antialiased;
+  }
+  .wrap { max-width: 880px; margin: 0 auto; padding: 32px 20px 64px; }
+
+  header {
+    display: flex;
+    align-items: flex-start;
+    justify-content: space-between;
+    gap: 24px;
+    margin-bottom: 20px;
+  }
+  .title h1 {
+    margin: 0;
+    font-size: 1.5rem;
+    font-weight: 700;
+    letter-spacing: -0.01em;
+  }
+  .title .eyebrow {
+    color: var(--accent);
+    font-size: 0.72rem;
+    font-weight: 700;
+    letter-spacing: 0.16em;
+    text-transform: uppercase;
+    margin-bottom: 6px;
+  }
+  .score { text-align: right; min-width: 180px; }
+  .pct {
+    font-size: 2.1rem;
+    font-weight: 800;
+    letter-spacing: -0.02em;
+    background: linear-gradient(90deg, var(--accent-2), var(--accent));
+    -webkit-background-clip: text;
+    background-clip: text;
+    color: transparent;
+    font-variant-numeric: tabular-nums;
+  }
+  .count { color: var(--muted); font-size: 0.85rem; font-variant-numeric: tabular-nums; }
+
+  .bar {
+    height: 6px;
+    background: var(--panel-2);
+    border-radius: 999px;
+    overflow: hidden;
+    margin-bottom: 14px;
+  }
+  .fill {
+    height: 100%;
+    width: 0;
+    background: linear-gradient(90deg, var(--accent-2), var(--accent));
+    border-radius: 999px;
+    transition: width .35s ease;
+  }
+  .toolbar { display: flex; justify-content: flex-end; margin-bottom: 8px; }
+  button.ghost {
+    background: transparent;
+    color: var(--muted);
+    border: 1px solid var(--line);
+    padding: 6px 12px;
+    border-radius: 8px;
+    font: inherit;
+    font-size: 0.82rem;
+    cursor: pointer;
+    transition: color .15s, border-color .15s;
+  }
+  button.ghost:hover { color: var(--text); border-color: #3a4050; }
+
+  .err { color: #ff7c7c; font-size: 0.86rem; min-height: 1.2em; }
+
+  section.chapter { margin-top: 28px; }
+  h2.chapter-title {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    font-size: 0.78rem;
+    font-weight: 700;
+    letter-spacing: 0.12em;
+    text-transform: uppercase;
+    color: var(--muted);
+    margin: 0 0 10px;
+  }
+  h2.chapter-title::after {
+    content: "";
+    flex: 1;
+    height: 1px;
+    background: var(--line);
+  }
+
+  ul.missions { list-style: none; margin: 0; padding: 0; display: grid; gap: 8px; }
+  li.mission {
+    display: grid;
+    grid-template-columns: auto 48px 1fr auto;
+    align-items: center;
+    gap: 14px;
+    padding: 14px 16px;
+    background: var(--panel);
+    border: 1px solid var(--line);
+    border-radius: 12px;
+    transition: border-color .15s, background .15s, opacity .15s;
+  }
+  li.mission:hover { border-color: #2f3443; background: var(--panel-2); }
+  li.mission.done { opacity: 0.6; }
+
+  input[type=checkbox] {
+    appearance: none;
+    -webkit-appearance: none;
+    width: 20px;
+    height: 20px;
+    border: 1.5px solid #3a4050;
+    border-radius: 6px;
+    background: var(--bg);
+    cursor: pointer;
+    display: grid;
+    place-content: center;
+    margin: 0;
+    transition: all .15s;
+  }
+  input[type=checkbox]:checked { background: var(--done); border-color: var(--done); }
+  input[type=checkbox]:checked::after {
+    content: "";
+    width: 5px;
+    height: 10px;
+    border: solid #04150d;
+    border-width: 0 2px 2px 0;
+    transform: rotate(45deg) translate(-1px, -1px);
+  }
+  input[type=checkbox]:focus-visible { outline: 2px solid var(--accent-2); outline-offset: 2px; }
+
+  .num {
+    font-size: 0.8rem;
+    font-weight: 600;
+    color: var(--muted);
+    font-variant-numeric: tabular-nums;
+  }
+  .name { font-weight: 600; color: var(--text); }
+  li.done .name { text-decoration: line-through; text-decoration-color: var(--muted); }
+  .desc { color: var(--muted); font-size: 0.86rem; margin-top: 2px; }
+
+  .badge {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    padding: 4px 10px;
+    border-radius: 999px;
+    font-size: 0.72rem;
+    font-weight: 700;
+    letter-spacing: 0.04em;
+    text-transform: uppercase;
+    white-space: nowrap;
+  }
+  .badge::before { content: ""; width: 6px; height: 6px; border-radius: 50%; background: currentColor; }
+  .badge.mandatory { background: var(--mand-bg); color: var(--mand-fg); }
+  .badge.optional { background: var(--opt-bg); color: var(--opt-fg); }
+
+  @media (max-width: 600px) {
+    header { flex-direction: column; }
+    .score { text-align: left; }
+    li.mission { grid-template-columns: auto 1fr; }
+    li.mission .num { grid-column: 2; }
+    li.mission .badge { grid-column: 2; justify-self: start; }
+    li.mission > div:nth-child(3) { grid-column: 2; }
+  }
 </style>
 </head>
 <body>
-<h1>GTA 6 Story Mission Tracker</h1>
-<div class="sub">Ticking a mission also ticks every earlier mission in story order.</div>
-<div class="stats"><span id="count">Loading...</span><button class="reset" id="reset">Reset all</button></div>
-<div class="bar"><div class="fill" id="fill"></div></div>
-<div id="err" class="err"></div>
-<div id="list"></div>
+<div class="wrap">
+  <header>
+    <div class="title">
+      <div class="eyebrow">Grand Theft Auto VI</div>
+      <h1>Story Mission Tracker</h1>
+    </div>
+    <div class="score">
+      <div class="pct" id="pct">0%</div>
+      <div class="count" id="count">Loading...</div>
+    </div>
+  </header>
+  <div class="bar"><div class="fill" id="fill"></div></div>
+  <div class="toolbar"><button class="ghost" id="reset">Reset progress</button></div>
+  <div class="err" id="err"></div>
+  <div id="list"></div>
+</div>
 <script>
 const list = document.getElementById("list");
+const pct = document.getElementById("pct");
 const count = document.getElementById("count");
 const fill = document.getElementById("fill");
 const errBox = document.getElementById("err");
-let missions = [];
 
 function render(data) {
-  missions = data.missions;
-  count.textContent = `${data.completed} / ${data.total} missions completed`;
-  fill.style.width = data.total ? (data.completed / data.total * 100) + "%" : "0%";
+  const total = data.total || 0;
+  const done = data.completed || 0;
+  const percent = total ? Math.round((done / total) * 100) : 0;
+  pct.textContent = percent + "%";
+  count.textContent = `${done} of ${total} missions completed`;
+  fill.style.width = percent + "%";
+
   list.innerHTML = "";
   let chapter = null;
   let ul = null;
-  for (const m of missions) {
+  for (const m of data.missions) {
     if (m.chapter !== chapter) {
       chapter = m.chapter;
+      const section = document.createElement("section");
+      section.className = "chapter";
       const h = document.createElement("h2");
+      h.className = "chapter-title";
       h.textContent = chapter;
-      list.appendChild(h);
       ul = document.createElement("ul");
-      list.appendChild(ul);
+      ul.className = "missions";
+      section.append(h, ul);
+      list.appendChild(section);
     }
     const li = document.createElement("li");
-    li.className = m.completed ? "done" : "";
+    li.className = "mission" + (m.completed ? " done" : "");
+
     const cb = document.createElement("input");
     cb.type = "checkbox";
     cb.checked = m.completed;
+    cb.setAttribute("aria-label", "Mark " + m.name + " completed");
     cb.addEventListener("change", () => setMission(m.num, cb.checked));
+
     const num = document.createElement("span");
     num.className = "num";
-    num.textContent = "#" + m.num;
+    num.textContent = "#" + String(m.num).padStart(3, "0");
+
     const body = document.createElement("div");
     const name = document.createElement("div");
     name.className = "name";
@@ -70,7 +260,13 @@ function render(data) {
     desc.className = "desc";
     desc.textContent = m.description;
     body.append(name, desc);
-    li.append(cb, num, body);
+
+    const kind = (m.kind || "Mandatory").toLowerCase();
+    const badge = document.createElement("span");
+    badge.className = "badge " + kind;
+    badge.textContent = m.kind || "Mandatory";
+
+    li.append(cb, num, body, badge);
     ul.appendChild(li);
   }
 }
