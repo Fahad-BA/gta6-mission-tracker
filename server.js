@@ -1,4 +1,8 @@
-// GTA 6 story mission tracker: Node built-in http server + node:sqlite (no external dependencies).
+// GTA 6 mission tracker: Node built-in http server + node:sqlite (no external dependencies).
+// Chain rules:
+//   - Checking a MANDATORY mission checks every earlier MANDATORY mission (by sort_key). Optional missions are never touched.
+//   - Checking an OPTIONAL mission checks only itself.
+//   - Unchecking always affects only the one mission.
 const http = require("node:http");
 const fs = require("node:fs");
 const path = require("node:path");
@@ -20,16 +24,40 @@ db.exec(`
   );
 `);
 
-// Seed missions (insert only missing rows; never overwrite existing progress).
-const seed = db.prepare(
-  "INSERT OR IGNORE INTO missions (num, chapter, name, description) VALUES (?, ?, ?, ?)"
-);
-db.exec("BEGIN");
-for (const m of MISSIONS) seed.run(m.num, m.chapter, m.name, m.desc);
-db.exec("COMMIT");
+// Migrate databases created by earlier versions: add the new columns if they are missing.
+// Existing completion state is kept.
+const existing = new Set(db.prepare("PRAGMA table_info(missions)").all().map((c) => c.name));
+if (!existing.has("kind")) db.exec("ALTER TABLE missions ADD COLUMN kind TEXT NOT NULL DEFAULT 'mandatory'");
+if (!existing.has("sort_key")) db.exec("ALTER TABLE missions ADD COLUMN sort_key REAL NOT NULL DEFAULT 0");
+if (!existing.has("giver")) db.exec("ALTER TABLE missions ADD COLUMN giver TEXT");
 
-const listStmt = db.prepare("SELECT num, chapter, name, description, completed, completed_at FROM missions ORDER BY num");
-const getStmt = db.prepare("SELECT num, completed FROM missions WHERE num = ?");
+// Seed/refresh mission metadata from data/missions.json. Completion state is never overwritten.
+const upsert = db.prepare(`
+  INSERT INTO missions (num, chapter, name, description, kind, sort_key, giver)
+  VALUES (?, ?, ?, ?, ?, ?, ?)
+  ON CONFLICT(num) DO UPDATE SET
+    chapter = excluded.chapter,
+    name = excluded.name,
+    description = excluded.description,
+    kind = excluded.kind,
+    sort_key = excluded.sort_key,
+    giver = excluded.giver
+`);
+db.exec("BEGIN");
+try {
+  for (const m of MISSIONS) {
+    upsert.run(m.num, m.chapter, m.name, m.desc, m.kind, m.sort, m.giver || null);
+  }
+  db.exec("COMMIT");
+} catch (err) {
+  db.exec("ROLLBACK");
+  throw err;
+}
+
+const listStmt = db.prepare(
+  "SELECT num, chapter, name, description, kind, sort_key, giver, completed, completed_at FROM missions ORDER BY sort_key, num"
+);
+const getStmt = db.prepare("SELECT num, kind, sort_key, completed FROM missions WHERE num = ?");
 
 function allMissions() {
   return listStmt.all().map((r) => ({
@@ -37,27 +65,33 @@ function allMissions() {
     chapter: r.chapter,
     name: r.name,
     description: r.description,
-    kind: "Mandatory",
+    kind: r.kind === "optional" ? "optional" : "mandatory",
+    giver: r.giver || null,
+    sortKey: r.sort_key,
     completed: r.completed === 1,
     completedAt: r.completed_at,
   }));
 }
 
-// Set completion for one mission. Marking a mission completed also marks every earlier mission
-// (lower number = earlier in story order) as completed. Unmarking affects only that mission.
+// Apply the chain rules described at the top of this file.
 function setCompleted(num, completed) {
   const row = getStmt.get(num);
   if (!row) return null;
   const now = new Date().toISOString();
   db.exec("BEGIN");
   try {
-    if (completed) {
-      db.prepare(
-        "UPDATE missions SET completed = 1, completed_at = COALESCE(completed_at, ?) WHERE num <= ? AND completed = 0"
-      ).run(now, num);
-      db.prepare("UPDATE missions SET completed = 1 WHERE num = ?").run(num);
-    } else {
+    if (!completed) {
       db.prepare("UPDATE missions SET completed = 0, completed_at = NULL WHERE num = ?").run(num);
+    } else if (row.kind === "optional") {
+      db.prepare(
+        "UPDATE missions SET completed = 1, completed_at = COALESCE(completed_at, ?) WHERE num = ?"
+      ).run(now, num);
+    } else {
+      db.prepare(
+        "UPDATE missions SET completed = 1, completed_at = COALESCE(completed_at, ?) " +
+          "WHERE kind = 'mandatory' AND sort_key <= ? AND completed = 0"
+      ).run(now, row.sort_key);
+      db.prepare("UPDATE missions SET completed = 1 WHERE num = ?").run(num);
     }
     db.exec("COMMIT");
   } catch (err) {
@@ -65,6 +99,21 @@ function setCompleted(num, completed) {
     throw err;
   }
   return allMissions();
+}
+
+function summary(missions) {
+  const total = missions.length;
+  const completed = missions.filter((m) => m.completed).length;
+  const mandatory = missions.filter((m) => m.kind === "mandatory");
+  const optional = missions.filter((m) => m.kind === "optional");
+  return {
+    total,
+    completed,
+    mandatoryTotal: mandatory.length,
+    mandatoryCompleted: mandatory.filter((m) => m.completed).length,
+    optionalTotal: optional.length,
+    optionalCompleted: optional.filter((m) => m.completed).length,
+  };
 }
 
 function send(res, status, body, type = "application/json; charset=utf-8") {
@@ -94,8 +143,7 @@ const server = http.createServer(async (req, res) => {
 
     if (req.method === "GET" && url.pathname === "/api/missions") {
       const missions = allMissions();
-      const done = missions.filter((m) => m.completed).length;
-      return send(res, 200, { total: missions.length, completed: done, missions });
+      return send(res, 200, { ...summary(missions), missions });
     }
 
     const match = url.pathname.match(/^\/api\/missions\/(\d+)$/);
@@ -112,13 +160,13 @@ const server = http.createServer(async (req, res) => {
       }
       const missions = setCompleted(num, payload.completed);
       if (!missions) return send(res, 404, { error: "Mission not found" });
-      const done = missions.filter((m) => m.completed).length;
-      return send(res, 200, { total: missions.length, completed: done, missions });
+      return send(res, 200, { ...summary(missions), missions });
     }
 
     if (req.method === "POST" && url.pathname === "/api/reset") {
       db.exec("UPDATE missions SET completed = 0, completed_at = NULL");
-      return send(res, 200, { total: MISSIONS.length, completed: 0, missions: allMissions() });
+      const missions = allMissions();
+      return send(res, 200, { ...summary(missions), missions });
     }
 
     send(res, 404, { error: "Not found" });

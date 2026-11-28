@@ -30,7 +30,7 @@
     line-height: 1.5;
     -webkit-font-smoothing: antialiased;
   }
-  .wrap { max-width: 880px; margin: 0 auto; padding: 32px 20px 64px; }
+  .wrap { max-width: 880px; margin: 0 auto; padding: 32px 20px 96px; }
 
   header {
     display: flex;
@@ -39,12 +39,7 @@
     gap: 24px;
     margin-bottom: 20px;
   }
-  .title h1 {
-    margin: 0;
-    font-size: 1.5rem;
-    font-weight: 700;
-    letter-spacing: -0.01em;
-  }
+  .title h1 { margin: 0; font-size: 1.5rem; font-weight: 700; letter-spacing: -0.01em; }
   .title .eyebrow {
     color: var(--accent);
     font-size: 0.72rem;
@@ -66,13 +61,7 @@
   }
   .count { color: var(--muted); font-size: 0.85rem; font-variant-numeric: tabular-nums; }
 
-  .bar {
-    height: 6px;
-    background: var(--panel-2);
-    border-radius: 999px;
-    overflow: hidden;
-    margin-bottom: 14px;
-  }
+  .bar { height: 6px; background: var(--panel-2); border-radius: 999px; overflow: hidden; margin-bottom: 14px; }
   .fill {
     height: 100%;
     width: 0;
@@ -80,7 +69,8 @@
     border-radius: 999px;
     transition: width .35s ease;
   }
-  .toolbar { display: flex; justify-content: flex-end; margin-bottom: 8px; }
+  .toolbar { display: flex; justify-content: space-between; align-items: center; gap: 10px; margin-bottom: 8px; flex-wrap: wrap; }
+  .toolbar .left, .toolbar .right { display: flex; gap: 8px; }
   button.ghost {
     background: transparent;
     color: var(--muted);
@@ -94,41 +84,63 @@
   }
   button.ghost:hover { color: var(--text); border-color: #3a4050; }
 
+  .filter-btn[aria-pressed="true"] { color: var(--text); border-color: var(--accent); }
+
   .err { color: #ff7c7c; font-size: 0.86rem; min-height: 1.2em; }
 
-  section.chapter { margin-top: 28px; }
-  h2.chapter-title {
+  section.chapter { margin-top: 22px; }
+  button.chapter-head {
+    width: 100%;
     display: flex;
     align-items: center;
     gap: 10px;
+    background: none;
+    border: 0;
+    padding: 6px 0;
+    color: var(--muted);
+    font: inherit;
     font-size: 0.78rem;
     font-weight: 700;
     letter-spacing: 0.12em;
     text-transform: uppercase;
+    cursor: pointer;
+    text-align: left;
+  }
+  button.chapter-head:hover { color: var(--text); }
+  button.chapter-head .chev {
+    display: inline-block;
+    transition: transform .2s ease;
+    font-size: 0.7rem;
+  }
+  section.chapter.collapsed button.chapter-head .chev { transform: rotate(-90deg); }
+  button.chapter-head .line { flex: 1; height: 1px; background: var(--line); }
+  button.chapter-head .summary {
+    letter-spacing: 0.02em;
+    text-transform: none;
+    font-weight: 500;
+    font-variant-numeric: tabular-nums;
     color: var(--muted);
-    margin: 0 0 10px;
   }
-  h2.chapter-title::after {
-    content: "";
-    flex: 1;
-    height: 1px;
-    background: var(--line);
-  }
+  button.chapter-head .summary.complete { color: var(--done); }
+  .chapter-body { display: grid; gap: 8px; margin-top: 8px; }
+  section.chapter.collapsed .chapter-body { display: none; }
 
-  ul.missions { list-style: none; margin: 0; padding: 0; display: grid; gap: 8px; }
   li.mission {
     display: grid;
-    grid-template-columns: auto 48px 1fr auto;
+    grid-template-columns: auto 52px 1fr auto;
     align-items: center;
     gap: 14px;
     padding: 14px 16px;
     background: var(--panel);
     border: 1px solid var(--line);
     border-radius: 12px;
+    list-style: none;
     transition: border-color .15s, background .15s, opacity .15s;
   }
   li.mission:hover { border-color: #2f3443; background: var(--panel-2); }
   li.mission.done { opacity: 0.6; }
+  li.mission.latest { border-color: var(--accent); }
+  li.mission.hidden { display: none; }
 
   input[type=checkbox] {
     appearance: none;
@@ -155,15 +167,11 @@
   }
   input[type=checkbox]:focus-visible { outline: 2px solid var(--accent-2); outline-offset: 2px; }
 
-  .num {
-    font-size: 0.8rem;
-    font-weight: 600;
-    color: var(--muted);
-    font-variant-numeric: tabular-nums;
-  }
+  .num { font-size: 0.8rem; font-weight: 600; color: var(--muted); font-variant-numeric: tabular-nums; }
   .name { font-weight: 600; color: var(--text); }
   li.done .name { text-decoration: line-through; text-decoration-color: var(--muted); }
   .desc { color: var(--muted); font-size: 0.86rem; margin-top: 2px; }
+  .giver { color: var(--accent-2); font-size: 0.78rem; margin-top: 2px; }
 
   .badge {
     display: inline-flex;
@@ -181,6 +189,25 @@
   .badge.mandatory { background: var(--mand-bg); color: var(--mand-fg); }
   .badge.optional { background: var(--opt-bg); color: var(--opt-fg); }
 
+  .jump {
+    position: fixed;
+    right: 22px;
+    bottom: 22px;
+    background: linear-gradient(90deg, var(--accent-2), var(--accent));
+    color: #120a06;
+    border: 0;
+    border-radius: 999px;
+    padding: 12px 18px;
+    font: inherit;
+    font-weight: 700;
+    font-size: 0.85rem;
+    box-shadow: 0 10px 30px rgba(255, 107, 53, 0.25);
+    cursor: pointer;
+    transition: transform .15s;
+  }
+  .jump:hover { transform: translateY(-2px); }
+  .jump:disabled { opacity: 0.4; cursor: default; transform: none; }
+
   @media (max-width: 600px) {
     header { flex-direction: column; }
     .score { text-align: left; }
@@ -196,7 +223,7 @@
   <header>
     <div class="title">
       <div class="eyebrow">Grand Theft Auto VI</div>
-      <h1>Story Mission Tracker</h1>
+      <h1>Mission Tracker</h1>
     </div>
     <div class="score">
       <div class="pct" id="pct">0%</div>
@@ -204,18 +231,43 @@
     </div>
   </header>
   <div class="bar"><div class="fill" id="fill"></div></div>
-  <div class="toolbar"><button class="ghost" id="reset">Reset progress</button></div>
+  <div class="toolbar">
+    <div class="left">
+      <button class="ghost" id="expandAll">Expand all</button>
+      <button class="ghost" id="collapseAll">Collapse all</button>
+    </div>
+    <div class="right">
+      <button class="ghost filter-btn" id="filterOpt" aria-pressed="true">Optional shown</button>
+      <button class="ghost" id="reset">Reset progress</button>
+    </div>
+  </div>
   <div class="err" id="err"></div>
   <div id="list"></div>
 </div>
+<button class="jump" id="jump" disabled>Jump to latest</button>
 <script>
 const list = document.getElementById("list");
 const pct = document.getElementById("pct");
 const count = document.getElementById("count");
 const fill = document.getElementById("fill");
 const errBox = document.getElementById("err");
+const jumpBtn = document.getElementById("jump");
+const filterOpt = document.getElementById("filterOpt");
+
+const COLLAPSE_KEY = "gta6-collapsed-chapters";
+let collapsed = new Set(JSON.parse(localStorage.getItem(COLLAPSE_KEY) || "[]"));
+let showOptional = true;
+let state = { missions: [] };
+
+function saveCollapsed() {
+  localStorage.setItem(COLLAPSE_KEY, JSON.stringify([...collapsed]));
+}
+function chapterId(name) {
+  return "ch-" + name.toLowerCase().replace(/[^a-z0-9]+/g, "-");
+}
 
 function render(data) {
+  state = data;
   const total = data.total || 0;
   const done = data.completed || 0;
   const percent = total ? Math.round((done / total) * 100) : 0;
@@ -223,52 +275,132 @@ function render(data) {
   count.textContent = `${done} of ${total} missions completed`;
   fill.style.width = percent + "%";
 
-  list.innerHTML = "";
-  let chapter = null;
-  let ul = null;
+  // Group by chapter, keeping first-seen chapter order and the server's sort order inside each.
+  const groups = new Map();
   for (const m of data.missions) {
-    if (m.chapter !== chapter) {
-      chapter = m.chapter;
-      const section = document.createElement("section");
-      section.className = "chapter";
-      const h = document.createElement("h2");
-      h.className = "chapter-title";
-      h.textContent = chapter;
-      ul = document.createElement("ul");
-      ul.className = "missions";
-      section.append(h, ul);
-      list.appendChild(section);
-    }
-    const li = document.createElement("li");
-    li.className = "mission" + (m.completed ? " done" : "");
-
-    const cb = document.createElement("input");
-    cb.type = "checkbox";
-    cb.checked = m.completed;
-    cb.setAttribute("aria-label", "Mark " + m.name + " completed");
-    cb.addEventListener("change", () => setMission(m.num, cb.checked));
-
-    const num = document.createElement("span");
-    num.className = "num";
-    num.textContent = "#" + String(m.num).padStart(3, "0");
-
-    const body = document.createElement("div");
-    const name = document.createElement("div");
-    name.className = "name";
-    name.textContent = m.name;
-    const desc = document.createElement("div");
-    desc.className = "desc";
-    desc.textContent = m.description;
-    body.append(name, desc);
-
-    const kind = (m.kind || "Mandatory").toLowerCase();
-    const badge = document.createElement("span");
-    badge.className = "badge " + kind;
-    badge.textContent = m.kind || "Mandatory";
-
-    li.append(cb, num, body, badge);
-    ul.appendChild(li);
+    if (!groups.has(m.chapter)) groups.set(m.chapter, []);
+    groups.get(m.chapter).push(m);
   }
+
+  list.innerHTML = "";
+  for (const [chapter, items] of groups) {
+    const id = chapterId(chapter);
+    const section = document.createElement("section");
+    section.className = "chapter" + (collapsed.has(id) ? " collapsed" : "");
+    section.id = id;
+
+    const doneInChapter = items.filter((m) => m.completed).length;
+    const head = document.createElement("button");
+    head.className = "chapter-head";
+    head.setAttribute("aria-expanded", String(!collapsed.has(id)));
+    const chev = document.createElement("span");
+    chev.className = "chev";
+    chev.textContent = "▼";
+    const title = document.createElement("span");
+    title.textContent = chapter;
+    const line = document.createElement("span");
+    line.className = "line";
+    const summary = document.createElement("span");
+    summary.className = "summary" + (doneInChapter === items.length ? " complete" : "");
+    summary.textContent = `${doneInChapter}/${items.length}`;
+    head.append(chev, title, line, summary);
+    head.addEventListener("click", () => toggleChapter(id));
+
+    const body = document.createElement("ul");
+    body.className = "chapter-body";
+    body.style.listStyle = "none";
+    body.style.margin = "0";
+    body.style.padding = "0";
+
+    for (const m of items) {
+      const li = document.createElement("li");
+      li.id = "m-" + m.num;
+      li.className = "mission" + (m.completed ? " done" : "") + (m.kind === "optional" && !showOptional ? " hidden" : "");
+      li.dataset.kind = m.kind;
+
+      const cb = document.createElement("input");
+      cb.type = "checkbox";
+      cb.checked = m.completed;
+      cb.setAttribute("aria-label", "Mark " + m.name + " completed");
+      cb.addEventListener("change", () => setMission(m.num, cb.checked));
+
+      const num = document.createElement("span");
+      num.className = "num";
+      num.textContent = "#" + String(m.num).padStart(3, "0");
+
+      const bodyText = document.createElement("div");
+      const name = document.createElement("div");
+      name.className = "name";
+      name.textContent = m.name;
+      const desc = document.createElement("div");
+      desc.className = "desc";
+      desc.textContent = m.description;
+      bodyText.append(name, desc);
+      if (m.giver) {
+        const giver = document.createElement("div");
+        giver.className = "giver";
+        giver.textContent = "From " + m.giver;
+        bodyText.appendChild(giver);
+      }
+
+      const badge = document.createElement("span");
+      badge.className = "badge " + m.kind;
+      badge.textContent = m.kind === "optional" ? "Optional" : "Mandatory";
+
+      li.append(cb, num, bodyText, badge);
+      body.appendChild(li);
+    }
+
+    section.append(head, body);
+    list.appendChild(section);
+  }
+
+  updateLatestHighlight();
+}
+
+// The latest checked mission is the checked one furthest along in story order.
+function latestChecked() {
+  let best = null;
+  for (const m of state.missions) {
+    if (!m.completed) continue;
+    if (!best || m.sortKey > best.sortKey) best = m;
+  }
+  return best;
+}
+
+function updateLatestHighlight() {
+  for (const el of document.querySelectorAll("li.mission.latest")) el.classList.remove("latest");
+  const latest = latestChecked();
+  jumpBtn.disabled = !latest;
+  if (latest) document.getElementById("m-" + latest.num)?.classList.add("latest");
+}
+
+function toggleChapter(id) {
+  if (collapsed.has(id)) collapsed.delete(id); else collapsed.add(id);
+  saveCollapsed();
+  const section = document.getElementById(id);
+  if (!section) return;
+  const isCollapsed = collapsed.has(id);
+  section.classList.toggle("collapsed", isCollapsed);
+  section.querySelector(".chapter-head").setAttribute("aria-expanded", String(!isCollapsed));
+}
+
+function setAllCollapsed(value) {
+  collapsed = new Set();
+  if (value) for (const m of state.missions) collapsed.add(chapterId(m.chapter));
+  saveCollapsed();
+  render(state);
+}
+
+function jumpToLatest() {
+  const latest = latestChecked();
+  if (!latest) return;
+  const id = chapterId(latest.chapter);
+  if (collapsed.has(id)) toggleChapter(id);
+  const el = document.getElementById("m-" + latest.num);
+  if (!el) return;
+  el.scrollIntoView({ behavior: "smooth", block: "center" });
+  el.animate([{ boxShadow: "0 0 0 0 rgba(255,107,53,.6)" }, { boxShadow: "0 0 0 10px rgba(255,107,53,0)" }], { duration: 900 });
 }
 
 async function load() {
@@ -292,6 +424,15 @@ document.getElementById("reset").addEventListener("click", async () => {
   const res = await fetch("/api/reset", { method: "POST" });
   render(await res.json());
 });
+document.getElementById("expandAll").addEventListener("click", () => setAllCollapsed(false));
+document.getElementById("collapseAll").addEventListener("click", () => setAllCollapsed(true));
+filterOpt.addEventListener("click", () => {
+  showOptional = !showOptional;
+  filterOpt.setAttribute("aria-pressed", String(showOptional));
+  filterOpt.textContent = showOptional ? "Optional shown" : "Optional hidden";
+  for (const el of document.querySelectorAll('li.mission[data-kind="optional"]')) el.classList.toggle("hidden", !showOptional);
+});
+jumpBtn.addEventListener("click", jumpToLatest);
 
 load().catch(() => { errBox.textContent = "Could not load missions."; });
 </script>
