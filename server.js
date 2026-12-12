@@ -54,6 +54,47 @@ try {
   throw err;
 }
 
+// Club dancer tracker (J❤️H, 919, Daylight). Names come from data/clubs.json; "met" state is stored here.
+const CLUBS = JSON.parse(fs.readFileSync(path.join(__dirname, "data", "clubs.json"), "utf8"));
+db.exec(`
+  CREATE TABLE IF NOT EXISTS club_dancers (
+    club TEXT NOT NULL,
+    name TEXT NOT NULL,
+    met INTEGER NOT NULL DEFAULT 0,
+    met_at TEXT,
+    PRIMARY KEY (club, name)
+  );
+`);
+const seedDancer = db.prepare("INSERT OR IGNORE INTO club_dancers (club, name) VALUES (?, ?)");
+db.exec("BEGIN");
+try {
+  for (const c of CLUBS) for (const name of c.dancers) seedDancer.run(c.key, name);
+  db.exec("COMMIT");
+} catch (err) {
+  db.exec("ROLLBACK");
+  throw err;
+}
+
+const CLUB_BY_KEY = new Map(CLUBS.map((c) => [c.key, c]));
+const clubDancersStmt = db.prepare(
+  "SELECT name, met, met_at FROM club_dancers WHERE club = ? ORDER BY name COLLATE NOCASE"
+);
+const clubDancerStmt = db.prepare("SELECT name FROM club_dancers WHERE club = ? AND name = ?");
+const setClubDancerStmt = db.prepare("UPDATE club_dancers SET met = ?, met_at = ? WHERE club = ? AND name = ?");
+
+function clubState(key) {
+  const club = CLUB_BY_KEY.get(key);
+  const dancers = clubDancersStmt.all(key).map((r) => ({ name: r.name, met: r.met === 1, metAt: r.met_at }));
+  return {
+    key,
+    title: club.title,
+    club: club.club,
+    total: dancers.length,
+    met: dancers.filter((d) => d.met).length,
+    dancers,
+  };
+}
+
 const listStmt = db.prepare(
   "SELECT num, chapter, name, description, kind, sort_key, giver, completed, completed_at FROM missions ORDER BY sort_key, num"
 );
@@ -133,12 +174,22 @@ function readBody(req) {
   });
 }
 
+// Public pages. The mission page is reused for /optional (it switches mode by path).
+const PAGES = {
+  "/": "landing.html",
+  "/missions": "index.html",
+  "/optional": "index.html",
+  "/jh": "club.html",
+  "/919": "club.html",
+  "/daylight": "club.html",
+};
+
 const server = http.createServer(async (req, res) => {
   try {
     const url = new URL(req.url, "http://localhost");
 
-    if (req.method === "GET" && url.pathname === "/") {
-      return send(res, 200, fs.readFileSync(path.join(__dirname, "public", "index.html")), "text/html; charset=utf-8");
+    if (req.method === "GET" && PAGES[url.pathname]) {
+      return send(res, 200, fs.readFileSync(path.join(__dirname, "public", PAGES[url.pathname])), "text/html; charset=utf-8");
     }
 
     if (req.method === "GET" && url.pathname === "/api/missions") {
@@ -167,6 +218,33 @@ const server = http.createServer(async (req, res) => {
       db.exec("UPDATE missions SET completed = 0, completed_at = NULL");
       const missions = allMissions();
       return send(res, 200, { ...summary(missions), missions });
+    }
+
+    const clubRoute = url.pathname.match(/^\/api\/clubs\/([a-z0-9]+)(\/reset|\/dancers\/.+)?$/);
+    if (clubRoute && CLUB_BY_KEY.has(clubRoute[1])) {
+      const key = clubRoute[1];
+      const rest = clubRoute[2] || "";
+      if (req.method === "GET" && rest === "") return send(res, 200, clubState(key));
+      if (req.method === "POST" && rest === "/reset") {
+        db.prepare("UPDATE club_dancers SET met = 0, met_at = NULL WHERE club = ?").run(key);
+        return send(res, 200, clubState(key));
+      }
+      if (req.method === "PUT" && rest.startsWith("/dancers/")) {
+        const name = decodeURIComponent(rest.slice("/dancers/".length));
+        let payload;
+        try {
+          payload = JSON.parse((await readBody(req)) || "{}");
+        } catch {
+          return send(res, 400, { error: "Invalid JSON" });
+        }
+        if (typeof payload.met !== "boolean") {
+          return send(res, 400, { error: "Body must include boolean 'met'" });
+        }
+        if (!clubDancerStmt.get(key, name)) return send(res, 404, { error: "Dancer not found" });
+        const now = payload.met ? new Date().toISOString() : null;
+        setClubDancerStmt.run(payload.met ? 1 : 0, now, key, name);
+        return send(res, 200, clubState(key));
+      }
     }
 
     send(res, 404, { error: "Not found" });

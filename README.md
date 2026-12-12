@@ -17,12 +17,24 @@ Requires Node.js 22.5 or newer (uses the built-in node:sqlite module; no npm ins
 
 Then open http://localhost:3000. Set PORT or DB_PATH environment variables to override defaults.
 
+## Pages
+- / : landing page with buttons to each page.
+- /missions : main story mission tracker.
+- /optional : optional missions (same database, same page code).
+- /jh, /919, /daylight : dancer lists for Jack of Hearts, NINE1NINE and Delights Cabaret. Tap a name to mark it as met; met names are dimmed.
+
 ## API
 - GET /api/missions returns all missions with completion state.
 - PUT /api/missions/:num with body {"completed": true|false} updates one mission.
 - POST /api/reset clears all progress.
+- GET /api/clubs/:key returns a club's dancers (keys: jh, 919, daylight).
+- PUT /api/clubs/:key/dancers/:name with body {"met": true|false} marks one dancer.
+- POST /api/clubs/:key/reset clears one club's marks.
 
 ## Files
 - server.js: HTTP server and SQLite logic.
-- public/index.html: single-page UI.
+- public/index.html: mission tracker (used for /missions and /optional).
+- public/landing.html: home page.
+- public/club.html: dancer tracker (used for /jh, /919, /daylight).
+- data/clubs.json: dancer names for each club.
 - data/missions.json: extracted mission list (num, chapter, name, description).

@@ -71,7 +71,7 @@
   }
   .toolbar { display: flex; justify-content: space-between; align-items: center; gap: 10px; margin-bottom: 8px; flex-wrap: wrap; }
   .toolbar .left, .toolbar .right { display: flex; gap: 8px; }
-  button.ghost {
+  button.ghost, a.ghost {
     background: transparent;
     color: var(--muted);
     border: 1px solid var(--line);
@@ -82,7 +82,8 @@
     cursor: pointer;
     transition: color .15s, border-color .15s;
   }
-  button.ghost:hover { color: var(--text); border-color: #3a4050; }
+  button.ghost:hover, a.ghost:hover { color: var(--text); border-color: #3a4050; }
+  a.ghost { display: inline-flex; align-items: center; text-decoration: none; }
 
   .filter-btn[aria-pressed="true"] { color: var(--text); border-color: var(--accent); }
 
@@ -223,7 +224,7 @@
   <header>
     <div class="title">
       <div class="eyebrow">Grand Theft Auto VI</div>
-      <h1>Mission Tracker</h1>
+      <h1 id="heading">Mission Tracker</h1>
     </div>
     <div class="score">
       <div class="pct" id="pct">0%</div>
@@ -233,6 +234,7 @@
   <div class="bar"><div class="fill" id="fill"></div></div>
   <div class="toolbar">
     <div class="left">
+      <a class="ghost" href="/">Home</a>
       <button class="ghost" id="expandAll">Expand all</button>
       <button class="ghost" id="collapseAll">Collapse all</button>
     </div>
@@ -258,6 +260,10 @@ const COLLAPSE_KEY = "gta6-collapsed-chapters";
 let collapsed = new Set(JSON.parse(localStorage.getItem(COLLAPSE_KEY) || "[]"));
 let showOptional = true;
 let state = { missions: [] };
+const OPTIONAL_ONLY = location.pathname === "/optional";
+function visibleMissions() {
+  return OPTIONAL_ONLY ? state.missions.filter((m) => m.kind === "optional") : state.missions;
+}
 
 function saveCollapsed() {
   localStorage.setItem(COLLAPSE_KEY, JSON.stringify([...collapsed]));
@@ -268,8 +274,8 @@ function chapterId(name) {
 
 function render(data) {
   state = data;
-  const total = data.total || 0;
-  const done = data.completed || 0;
+  const total = (OPTIONAL_ONLY ? data.optionalTotal : data.total) || 0;
+  const done = (OPTIONAL_ONLY ? data.optionalCompleted : data.completed) || 0;
   const percent = total ? Math.round((done / total) * 100) : 0;
   pct.textContent = percent + "%";
   count.textContent = `${done} of ${total} missions completed`;
@@ -277,7 +283,7 @@ function render(data) {
 
   // Group by chapter, keeping first-seen chapter order and the server's sort order inside each.
   const groups = new Map();
-  for (const m of data.missions) {
+  for (const m of visibleMissions()) {
     if (!groups.has(m.chapter)) groups.set(m.chapter, []);
     groups.get(m.chapter).push(m);
   }
@@ -361,7 +367,7 @@ function render(data) {
 // The latest checked mission is the checked one furthest along in story order.
 function latestChecked() {
   let best = null;
-  for (const m of state.missions) {
+  for (const m of visibleMissions()) {
     if (!m.completed) continue;
     if (!best || m.sortKey > best.sortKey) best = m;
   }
@@ -387,7 +393,7 @@ function toggleChapter(id) {
 
 function setAllCollapsed(value) {
   collapsed = new Set();
-  if (value) for (const m of state.missions) collapsed.add(chapterId(m.chapter));
+  if (value) for (const m of visibleMissions()) collapsed.add(chapterId(m.chapter));
   saveCollapsed();
   render(state);
 }
@@ -434,6 +440,11 @@ filterOpt.addEventListener("click", () => {
 });
 jumpBtn.addEventListener("click", jumpToLatest);
 
+if (OPTIONAL_ONLY) {
+  document.getElementById("heading").textContent = "Optional Missions";
+  document.title = "GTA VI Optional Mission Tracker";
+  filterOpt.hidden = true;
+}
 load().catch(() => { errBox.textContent = "Could not load missions."; });
 </script>
 </body>
