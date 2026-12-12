@@ -1,0 +1,228 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Checklist</title>
+<style>
+  :root {
+    --bg: #0b0c10;
+    --panel: #14161d;
+    --panel-2: #1b1e27;
+    --line: #242833;
+    --text: #ffffff;
+    --muted: #8b90a0;
+    --accent: #ff6b35;
+    --accent-2: #ffb347;
+    --done: #3ddc97;
+  }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0;
+    background: radial-gradient(1200px 500px at 80% -10%, #1d1420 0%, var(--bg) 60%);
+    color: var(--text);
+    font-family: "Inter", system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+    font-size: 15px;
+    line-height: 1.5;
+    -webkit-font-smoothing: antialiased;
+  }
+  .wrap { max-width: 880px; margin: 0 auto; padding: 32px 20px 64px; }
+  header {
+    display: flex;
+    align-items: flex-start;
+    justify-content: space-between;
+    gap: 24px;
+    margin-bottom: 20px;
+  }
+  h1 { margin: 0; font-size: 1.5rem; font-weight: 700; letter-spacing: -0.01em; }
+  .eyebrow {
+    color: var(--accent);
+    font-size: 0.72rem;
+    font-weight: 700;
+    letter-spacing: 0.16em;
+    text-transform: uppercase;
+    margin-bottom: 6px;
+  }
+  .score { text-align: right; min-width: 180px; }
+  .pct {
+    font-size: 2.1rem;
+    font-weight: 800;
+    letter-spacing: -0.02em;
+    background: linear-gradient(90deg, var(--accent-2), var(--accent));
+    -webkit-background-clip: text;
+    background-clip: text;
+    color: transparent;
+    font-variant-numeric: tabular-nums;
+  }
+  .count { color: var(--muted); font-size: 0.85rem; font-variant-numeric: tabular-nums; }
+  .bar { height: 6px; background: var(--panel-2); border-radius: 999px; overflow: hidden; margin-bottom: 14px; }
+  .fill {
+    height: 100%;
+    width: 0;
+    background: linear-gradient(90deg, var(--accent-2), var(--accent));
+    border-radius: 999px;
+    transition: width .35s ease;
+  }
+  .toolbar { display: flex; justify-content: space-between; align-items: center; gap: 10px; margin-bottom: 14px; flex-wrap: wrap; }
+  a.ghost, button.ghost {
+    display: inline-flex;
+    align-items: center;
+    background: transparent;
+    color: var(--muted);
+    border: 1px solid var(--line);
+    padding: 6px 12px;
+    border-radius: 8px;
+    font: inherit;
+    font-size: 0.82rem;
+    text-decoration: none;
+    cursor: pointer;
+    transition: color .15s, border-color .15s;
+  }
+  a.ghost:hover, button.ghost:hover { color: var(--text); border-color: #3a4050; }
+  .err { color: #ff7c7c; font-size: 0.86rem; min-height: 1.2em; }
+
+  .list { display: grid; gap: 8px; }
+  label.item {
+    display: grid;
+    grid-template-columns: auto 1fr;
+    align-items: start;
+    gap: 14px;
+    padding: 14px 16px;
+    background: var(--panel);
+    border: 1px solid var(--line);
+    border-radius: 12px;
+    cursor: pointer;
+    user-select: none;
+    transition: border-color .15s, background .15s, opacity .15s;
+  }
+  label.item:hover { border-color: #2f3443; background: var(--panel-2); }
+  label.item.met { opacity: 0.45; }
+  label.item .name { font-weight: 600; color: var(--text); }
+  label.item.met .name { text-decoration: line-through; text-decoration-color: var(--muted); }
+  .desc { color: var(--muted); font-size: 0.86rem; margin-top: 4px; }
+  .where { color: var(--accent-2); font-size: 0.78rem; margin-top: 4px; }
+  .reward { color: var(--done); font-size: 0.78rem; margin-top: 2px; }
+
+  input[type=checkbox] {
+    appearance: none;
+    -webkit-appearance: none;
+    width: 20px;
+    height: 20px;
+    margin-top: 2px;
+    border: 1.5px solid #3a4050;
+    border-radius: 6px;
+    background: var(--bg);
+    cursor: pointer;
+    display: grid;
+    place-content: center;
+    margin-left: 0;
+    margin-right: 0;
+    transition: all .15s;
+  }
+  input[type=checkbox]:checked { background: var(--done); border-color: var(--done); }
+  input[type=checkbox]:checked::after {
+    content: "";
+    width: 5px;
+    height: 10px;
+    border: solid #04150d;
+    border-width: 0 2px 2px 0;
+    transform: rotate(45deg) translate(-1px, -1px);
+  }
+  input[type=checkbox]:focus-visible { outline: 2px solid var(--accent-2); outline-offset: 2px; }
+
+  @media (max-width: 600px) {
+    header { flex-direction: column; }
+    .score { text-align: left; }
+  }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <div>
+      <div class="eyebrow" id="eyebrow">Grand Theft Auto VI</div>
+      <h1 id="heading">Loading...</h1>
+    </div>
+    <div class="score">
+      <div class="pct" id="pct">0%</div>
+      <div class="count" id="count">Loading...</div>
+    </div>
+  </header>
+  <div class="bar"><div class="fill" id="fill"></div></div>
+  <div class="toolbar">
+    <div class="left"><a class="ghost" href="/">Home</a></div>
+    <div class="right"><button class="ghost" id="reset">Reset</button></div>
+  </div>
+  <div class="err" id="err"></div>
+  <div class="list" id="list"></div>
+</div>
+<script>
+const key = location.pathname.replace(/^\//, "");
+const list = document.getElementById("list");
+const pct = document.getElementById("pct");
+const count = document.getElementById("count");
+const fill = document.getElementById("fill");
+const errBox = document.getElementById("err");
+
+function el(tag, cls, text) {
+  const e = document.createElement(tag);
+  if (cls) e.className = cls;
+  if (text != null) e.textContent = text;
+  return e;
+}
+
+function render(data) {
+  document.getElementById("heading").textContent = data.title;
+  document.getElementById("eyebrow").textContent = data.eyebrow;
+  document.title = data.title + " | GTA VI TRACKING";
+
+  const percent = data.total ? Math.round((data.met / data.total) * 100) : 0;
+  pct.textContent = percent + "%";
+  count.textContent = `${data.met} of ${data.total} done`;
+  fill.style.width = percent + "%";
+
+  list.innerHTML = "";
+  for (const item of data.items) {
+    const label = el("label", "item" + (item.met ? " met" : ""));
+    const cb = document.createElement("input");
+    cb.type = "checkbox";
+    cb.checked = item.met;
+    cb.setAttribute("aria-label", "Mark " + item.name + " as done");
+    cb.addEventListener("change", () => setItem(item.id, cb.checked));
+
+    const body = el("div");
+    body.append(el("div", "name", item.name), el("div", "desc", item.description));
+    if (item.where) body.append(el("div", "where", "Where: " + item.where));
+    if (item.reward) body.append(el("div", "reward", "Reward: " + item.reward));
+    label.append(cb, body);
+    list.appendChild(label);
+  }
+}
+
+async function load() {
+  const res = await fetch("/api/checklists/" + encodeURIComponent(key));
+  if (!res.ok) throw new Error("load failed");
+  render(await res.json());
+}
+
+async function setItem(id, met) {
+  errBox.textContent = "";
+  const res = await fetch("/api/checklists/" + encodeURIComponent(key) + "/items/" + encodeURIComponent(id), {
+    method: "PUT",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ met }),
+  });
+  if (!res.ok) { errBox.textContent = "Save failed. Reloading."; return load(); }
+  render(await res.json());
+}
+
+document.getElementById("reset").addEventListener("click", async () => {
+  if (!confirm("Clear all marks on this page?")) return;
+  const res = await fetch("/api/checklists/" + encodeURIComponent(key) + "/reset", { method: "POST" });
+  render(await res.json());
+});
+
+load().catch(() => { errBox.textContent = "Could not load this list."; });
+</script>
+</body>
+</html>

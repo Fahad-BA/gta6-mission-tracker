@@ -182,11 +182,16 @@ const PAGES = {
   "/jh": "club.html",
   "/919": "club.html",
   "/daylight": "club.html",
+  "/freaks": "checklist.html",
+  "/events": "checklist.html",
 };
+
+const handleChecklist = require("./checklists")(db, path.join(__dirname, "data"), send, readBody);
 
 const server = http.createServer(async (req, res) => {
   try {
     const url = new URL(req.url, "http://localhost");
+    if (await handleChecklist(req, res, url)) return;
 
     if (req.method === "GET" && PAGES[url.pathname]) {
       return send(res, 200, fs.readFileSync(path.join(__dirname, "public", PAGES[url.pathname])), "text/html; charset=utf-8");
